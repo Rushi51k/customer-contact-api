@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<sub-flow name="clientlogging_SubflowSub_Flow" doc:id="e171720e-5c4c-4cfd-aacd-e1b641f68ec5" >
+		<ee:transform doc:name="Transform Message" doc:id="df1a22fc-4bec-4e6b-85ac-ea39a1a78fd9" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="tracePoint" ><![CDATA[%dw 2.0
+output application/json
+---
+if(vars.tracePoint != null)
+{
+	"tracePoint": "COMPLETED"
+}
+else
+{
+	"tracePoint": "START"
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<ee:transform doc:name="Transform Message" doc:id="28ddbbee-8579-4539-b08a-5189435c2700">
+			<ee:message>
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="infoLevel" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	appName: vars.appname,
+	flowName: vars.flowName,
+	tracePoint: vars.tracePoint.tracePoint,
+	correlationId: vars.correlationId default correlationId,
+	startTime: now()
+}]]></ee:set-variable>
+				<ee:set-variable variableName="debugLevel" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	appName: vars.appname,
+	flowName: vars.flowName,
+	tracePoint: vars.tracePoint.tracePoint,
+	correlationId: vars.correlationId default uuid(),
+	startTime: now()
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="81b55994-be3e-46b4-bf31-c36650687ff9" message="#[vars.infoLevel]"/>
+		<logger level="DEBUG" doc:name="Logger" doc:id="fa11588f-8811-474e-bb97-51b42e163676" message="#[debugLevel]"/>
+	</sub-flow>
+</mule>

@@ -1,0 +1,44 @@
+http:
+  host: "localhost"
+  port: "8081"
+  basePath: "/api/v1/*"
+  allowedMethods: "POST,GET,PUT"
+
+#salesforce:
+# host: "login.salesforce.com"
+# port: "443"
+# protocol: "HTTPS"
+# authUrl: "https://login.salesforce.com/services/oauth2/authorize"
+# tokenUrl: "https://login.salesforce.com/services/oauth2/token"
+
+scheduler:
+  Cron: "0 0/30 * * * ?"
+  timeZone: "Asia/Kolkata"
+  
+sfdclogin:
+  username: "naresh.gundekari@infosys.sandbox"
+  password: "Chinna123$"
+  token: "fzEhn1YuS7Yhx7sJvhwv1Ea3m"
+  url: "https://login.salesforce.com/services/Soap/u/64.0"
+  
+#callback:
+# path: "/callback"
+#  authorizepath: "/authorize"
+# externalUrl: "http://localhost:8081/callback"
+
+Email:
+  from: "kollu0123rushi@gmail.com"
+  subject: "Salesforce Contact Profile Updated"
+  
+smtp:
+  host: "smtp.gmail.com"
+  port: "587"
+  user: "kollu0123rushi@gmail.com"
+  password: "dvwcfhcpbyphnmek"
+
+linkedin:
+  host: "api.linkedin.com"
+  port: 443
+  protocol: "HTTPS"
+  oauth:
+    token: "YOUR_LINKEDIN_ACCESS_TOKEN"

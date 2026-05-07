@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_e171720e_5c4c_4cfd_aacd_e1b641f68ec5_Output_Variables_inputPayload = Any
+

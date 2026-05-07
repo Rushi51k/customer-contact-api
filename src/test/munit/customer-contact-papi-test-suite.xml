@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+    <munit:config name="customer-contact-papi-test-suite.xml"/>
+
+    <munit:test name="test-valid-email">
+
+        <munit:behavior>
+
+            <munit-tools:mock-when processor="scheduler"/>
+
+            <munit-tools:mock-when processor="salesforce:query">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Salesforce_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[[&#10;  {&#10;    "Id": "003gK00000AAA001",&#10;    "AccountId": "001gK00000ACC001",&#10;    "Department": "Saleforce",&#10;    "Phone": "900000001",&#10;    "Email": "nareshgundekari49@gmail.com",&#10;    "Name": "Naresh.G"&#10;  },&#10;  {&#10;    "Id": "003gK00000AAA002",&#10;    "AccountId": "001gK00000ACC002",&#10;    "Department": "Salesforc1",&#10;    "Phone": "900000002",&#10;    "Email": "nareshgundekari59@gmail.com",&#10;    "Name": "NareshG2"&#10;  }&#10; ]]' />
+				</munit-tools:then-return>
+            </munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock when" doc:id="281c9b33-a9ef-4ae1-84f4-51ea26ce47c6" processor="email:send">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Email_SMTP" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+			</munit-tools:mock-when>
+
+        </munit:behavior>
+
+        <munit:execution>
+            <flow-ref name="customer-contact-apiFlow"/>
+        </munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="059d107f-d7ea-4679-9d2a-2f7eca22dd86" is="#[MunitTools::notNullValue()]" expression="#[payload]"/>
+		</munit:validation>
+
+    </munit:test>
+    <munit:test name="test-email-failed">
+
+        <munit:behavior>
+
+            <munit-tools:mock-when processor="scheduler"/>
+
+            <munit-tools:mock-when processor="salesforce:query">
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[[&#10;	{&#10;    "Id": "003gK00000WSh37QAD",&#10;    "AccountId": "001gK00000kW29EQAS",&#10;    "Department": "Salesforce",&#10;    "Phone": "768503883",&#10;    "Email": "",&#10;    "Name": "chandrakiran kollu"&#10;  },&#10;  {&#10;    "Id": "003gK00000WSh37QAA",&#10;    "AccountId": "001gK00000kW29EQA1",&#10;    "Department": "Salesforce-1",&#10;    "Phone": "768503883",&#10;    "Email": "rushikollu@gmail.com",&#10;    "Name": "chandrakiran kollu"&#10;  }&#10;]]' />
+				</munit-tools:then-return>
+            </munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock when" doc:id="1b25f121-07dd-4c2c-a67f-2c21962d202c" processor="email:send">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Email_SMTP" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="EMAIL:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+
+        </munit:behavior>
+
+        <munit:execution>
+            <flow-ref name="customer-contact-apiFlow"/>
+        </munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="75580f83-4bec-4249-96bd-9d7a8d5b822c" is="#[MunitTools::notNullValue()]" expression="#[payload]"/>
+		</munit:validation>
+
+    </munit:test>
+
+    <!-- ⚠️ TEST 3: EMPTY RESULT -->
+    <munit:test name="test-empty-payload">
+
+        <munit:behavior>
+
+            <munit-tools:mock-when processor="scheduler"/>
+
+            <munit-tools:mock-when processor="salesforce:query">
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[[]]" />
+				</munit-tools:then-return>
+            </munit-tools:mock-when>
+
+        </munit:behavior>
+
+        <munit:execution>
+            <flow-ref name="customer-contact-apiFlow"/>
+        </munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="8a69a8bd-0fa9-4fcc-87c5-24a9a8b50a48" is="#[MunitTools::notNullValue()]" expression="#[payload]"/>
+		</munit:validation>
+
+    </munit:test>
+
+</mule>

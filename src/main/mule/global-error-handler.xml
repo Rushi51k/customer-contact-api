@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+	<error-handler name="global-error-handlerError_Handler" doc:id="e2535a8c-1e17-47db-8f5e-4b1419180f0b" >
+		<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="d8752d3b-f1a4-4e7a-aff2-3111c71b2e93" >
+			<logger level="INFO" doc:name="Logger" doc:id="9d3fede5-880c-4301-bc50-05f2a2c26f9f" message="global error handler"/>
+			<ee:transform doc:name="Transform Message" doc:id="0480f3da-0070-4bec-bf36-f1a5a229de79" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+error.description default "Unknown error"]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<logger level="INFO" doc:name="Logger" doc:id="b1ca6c60-2a88-431a-97ba-43c912bdbfb7" message="#[payload]"/>
+			<email:send doc:name="Send" doc:id="d272d07d-1f14-4ebf-aabb-c5514e5e799c" config-ref="Email_SMTP" fromAddress="kollu0123rushi@gmail.com" toAddresses='"kr408135@gmail.com"' subject="[Technical Error established]">
+				<email:body >
+					<email:content ><![CDATA[#["Application facing an techinical issue"]]]></email:content>
+				</email:body>
+			</email:send>
+		</on-error-continue>
+	</error-handler>
+</mule>

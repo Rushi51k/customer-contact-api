@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+	xmlns:tls="http://www.mulesoft.org/schema/mule/tls"
+	xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd
+http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd
+http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<email:smtp-config name="Email_SMTP" doc:name="Email SMTP" doc:id="72c79dfa-2db6-4de6-a351-9b5b6a889f8a" >
+		<email:smtp-connection password="${smtp.password}" host="${smtp.host}" port="${smtp.port}" user="${smtp.user}">
+			<email:properties >
+				<email:property key="mail.smtp.starttls.enable" value="true" />
+			</email:properties>
+		</email:smtp-connection>
+	</email:smtp-config>
+	<http:request-config name="LinkedIn_Request_Config" doc:name="LinkedIn HTTP Request Config" doc:id="0d9ff8fb-ae0a-4660-84b4-5e4065dcb2a5">
+		<http:request-connection host="${linkedin.host}" port="${linkedin.port}" protocol="${linkedin.protocol}" />
+	</http:request-config>
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="bfc70b1c-9d21-47b8-89b4-19f483d58c11" >
+		<http:listener-connection host="${http.host}" port="${http.port}"/>
+	</http:listener-config>
+	<configuration-properties doc:name="Configuration properties" doc:id="329f5212-0ef0-4d0c-bb24-6506b8acbdbb" file="properties\customer-contact-Config.yaml" />
+	<salesforce:sfdc-config name="Salesforce_Config" doc:name="Salesforce Config" doc:id="0cf5b0f0-0232-49fe-a9f1-d1d96b6f6d25" >
+		<salesforce:basic-connection username="${sfdclogin.username}" password="${sfdclogin.password}" securityToken="${sfdclogin.token}" url="${sfdclogin.url}" />
+	</salesforce:sfdc-config>
+</mule>

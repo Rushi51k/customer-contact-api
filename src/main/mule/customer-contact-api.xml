@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:amqp="http://www.mulesoft.org/schema/mule/amqp"
+	xmlns:email="http://www.mulesoft.org/schema/mule/email"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd
+http://www.mulesoft.org/schema/mule/amqp http://www.mulesoft.org/schema/mule/amqp/current/mule-amqp.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<flow name="customer-contact-apiFlow" doc:id="c9a31407-029d-4138-8a0c-935da61ffdc2" >
+		<scheduler doc:name="Scheduler" doc:id="72299c89-8597-4dc2-801f-c796142f2cd9" >
+			<scheduling-strategy >
+				<cron expression="${scheduler.Cron}" timeZone="${scheduler.timeZone}" />
+			</scheduling-strategy>
+		</scheduler>
+		<logger level="INFO" doc:name="Logger" doc:id="1b1ec638-21e9-43cb-bf7b-807e6db6999e" message="************** start of Contact object  ************** "/>
+		<ee:transform doc:name="Transform Message" doc:id="d40e2862-95e1-4b57-8030-907a6af8624b">
+			<ee:message>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable variableName="correlationId"><![CDATA[uuid()]]></ee:set-variable>
+				<ee:set-variable variableName="flowName"><![CDATA["customer-contact-flow"]]></ee:set-variable>
+				<ee:set-variable variableName="appname"><![CDATA["customer-contact-api"]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="Flow Reference" doc:id="af61b3c2-7579-46f8-be45-e2015f77617c" name="clientlogging_SubflowSub_Flow" />
+		<ee:transform doc:name="Transform Message" doc:id="610186cb-1511-4ee0-8917-ee61e6803f41" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable resource="contactObject/setTime.dwl" variableName="setTime" />
+			</ee:variables>
+		</ee:transform>
+		<ee:transform doc:name="Transform Message" doc:id="554cc55d-1290-4371-8e1a-8739f79c4945">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+"SELECT Id, Name, AccountId, Department, Email, Phone
+FROM Contact 
+WHERE LastModifiedDate >=" ++ vars.setTime]]></ee:set-payload>
+			</ee:message>
+			<ee:variables>
+			</ee:variables>
+		</ee:transform>
+		<salesforce:query doc:name="Query" doc:id="43f30383-8b83-482a-b931-5a56b8d865f0" config-ref="Salesforce_Config">
+			<salesforce:salesforce-query><![CDATA[#[payload]]]></salesforce:salesforce-query>
+		</salesforce:query>
+		<ee:transform doc:name="Convert to JSON" doc:id="0f69d848-7ede-4193-992e-e1806d3cf86e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0 
+output application/json
+--- 
+payload map (item) -> 
+{ 
+	Id: item.Id, 
+	AccountId: item.AccountId, 
+	Name: item.Name, 
+	Department: item.Department, 
+	MobilePhone:item.Phone, 
+	Email: item.Email
+}]]></ee:set-payload>
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable resource="contactObject/dataValidation.dwl" variableName="dataValidation" />
+			</ee:variables>
+		</ee:transform>
+		<try doc:name="Try" doc:id="d672fd61-9417-4c68-8a69-bf7da410564a" >
+			<choice doc:name="Choice" doc:id="f9fd0a2d-4c07-4bcb-afd1-39935fdc2708">
+					<when expression="#[!isEmpty(payload)]">
+						<foreach doc:name="For Each" doc:id="6fa7035f-d01c-4f09-bf97-a4c077a93309" collection="#[payload]">
+						<ee:transform doc:name="Transform Message" doc:id="dc6ae248-0a67-4b05-b7c9-9e270ffc2a00">
+					<ee:message>
+								<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+if (
+        isEmpty(payload.Email default "") 
+        or 
+        !(payload.Email matches /.+@.+\..+/)
+    )
+    {
+        Id: payload.Id,
+        Name: payload.Name,
+        Email: payload.Email,
+        message: "Email not Found",
+        status: "INVALID_EMAIL"
+    }
+    else
+    {
+        Id: payload.Id,
+        Name: payload.Name,
+        Email: payload.Email,
+        message: "Email Sent",
+        Status: "UPDATED"
+    }]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+					</ee:variables>
+				</ee:transform>
+						<logger level="INFO" doc:name="Logger" doc:id="f413363b-dbf4-4fd5-98b5-f95a61b9d5bb" message="#[payload]"/>
+						<choice doc:name="Choice" doc:id="e4448796-7d80-47ce-8961-e2ae3e452d05">
+							<when expression='#[payload.status != "INVALID_EMAIL"]'>
+								<until-successful maxRetries="3" doc:name="Until Successful" doc:id="6eb08247-ab00-4cc0-9353-98ab23a2c0ba" millisBetweenRetries="6000">
+									<email:send doc:name="Send" doc:id="e22332b5-0219-4370-a530-a37c96a36622" config-ref="Email_SMTP" fromAddress="kollu0123rushi@gmail.com" toAddresses='#[payload.Email splitBy ","]' subject="[Salesforce Contact Profile Updated]">
+										<email:body contentTransferEncoding="7BIT">
+											<email:content><![CDATA[#[%dw 2.0
+output text
+---
+"Hi " ++ payload.Name ++ "," ++ "\n\n  " ++  
+"We confirm that your profile has been updated successfully." ++ "\n\n" ++
+"Thank you," ++ "\n" ++
+"Support Team"]]]></email:content>
+										</email:body>
+									</email:send>
+				</until-successful>
+								<logger level="INFO" doc:name="Logger" doc:id="edef2b85-2b0a-4cb1-982e-81d75aa02590" message="************** email Sent to Customer ************** " />
+							</when>
+							<otherwise>
+								<logger level="INFO" doc:name="Logger" doc:id="70c62b5a-5372-414d-9c5e-9a6f10749a83" message="**************  missingCustomerEmailId's ************** " />
+								<ee:transform doc:name="Transform Message" doc:id="5db54694-34c5-4d76-bd7b-be364d739d60">
+									<ee:message>
+									</ee:message>
+									<ee:variables>
+										<ee:set-variable variableName="Id"><![CDATA[%dw 2.0
+output application/json
+---
+(vars.Id default []) ++ [payload.Id]]]></ee:set-variable>
+									</ee:variables>
+								</ee:transform>
+								<ee:transform doc:name="Transform Message" doc:id="9e77150f-5b18-4ebd-a75b-5bf07669035a">
+									<ee:message>
+										<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    "group of missingEmails List" : vars.Id
+}]]></ee:set-payload>
+									</ee:message>
+								</ee:transform>
+								<logger level="INFO" doc:name="Logger" doc:id="985fad3d-8e84-4da3-892e-a4395e75181e" message="#[vars.Id]" />
+							</otherwise>
+						</choice>
+		</foreach>
+						<logger level="INFO" doc:name="Logger" doc:id="1c74c0a1-06cf-4edf-a5cb-bc0b3d7cf06c" message="**************  flow end  ************** " />
+					</when>
+					<otherwise>
+						<logger level="INFO" doc:name="Logger" doc:id="afe44d8d-483a-45ad-b0fb-2b08294ead43" message='#["payload detected: " ++ &#10;   (if (isEmpty(payload default [])) "NULL" &#10;    else write(payload, "application/json"))]' />
+					</otherwise>
+				</choice>
+			<error-handler >
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="5bc8518d-c22c-49e3-8543-e33447b6417b" >
+					<ee:transform doc:name="Transform Message" doc:id="f4afa36b-2f0f-44c8-b5f4-3f6fc415ff36">
+						<ee:message>
+						</ee:message>
+						<ee:variables>
+							<ee:set-variable variableName="errorDump"><![CDATA[%dw 2.0
+output application/json
+---
+(error.suppressedErrors default [])[0].description 
+    default error.description 
+    default error.detailedDescription 
+    default "Unknown Error"]]></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<logger level="INFO" doc:name="Logger" doc:id="8e54a96e-8f67-4d60-8505-3dec87a8176d" message="************** An error occurred while updating the customer data. Please try again later. ************** "/>
+				</on-error-continue>
+			</error-handler>
+		</try>
+		<logger level="INFO" doc:name="End Logger" doc:id="d950696d-c8ca-4b39-9a5b-a814eed34c4a" message="**************  Customer Transaction Completed ************** "/>
+		<flow-ref doc:name="Flow Reference" doc:id="428d46a4-26dc-43d5-b3aa-f5826f4f4c74" name="clientlogging_SubflowSub_Flow"/>
+		<error-handler ref="global-error-handlerError_Handler" />
+	</flow>
+</mule>
